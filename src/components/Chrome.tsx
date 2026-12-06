@@ -77,27 +77,62 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
   const path = usePathname();
+
   useEffect(() => {
     // Small hysteresis so the bar never flickers when sitting right at the threshold.
-    const f = () => setSolid((prev) => (prev ? window.scrollY > 8 : window.scrollY > 32));
+    const f = () => {
+      // Menu open: body is position-fixed so scrollY reads 0. Ignore it to keep the bar state stable.
+      if (document.body.style.position === "fixed") return;
+      setSolid((prev) => (prev ? window.scrollY > 8 : window.scrollY > 32));
+    };
     f();
     window.addEventListener("scroll", f, { passive: true });
     return () => window.removeEventListener("scroll", f);
   }, []);
+
   useEffect(() => {
     setOpen(false);
   }, [path]);
+
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    const k = (e: KeyboardEvent) => {
+    if (!open) return;
+
+    // Lock page scroll (works on iOS Safari too) and restore the exact position on close.
+    const y = window.scrollY;
+    const b = document.body;
+    const prev = {
+      position: b.style.position,
+      top: b.style.top,
+      width: b.style.width,
+      overflow: b.style.overflow,
+    };
+    b.style.position = "fixed";
+    b.style.top = `-${y}px`;
+    b.style.width = "100%";
+    b.style.overflow = "hidden";
+
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    window.addEventListener("keydown", k);
+    // If the screen grows past the mobile breakpoint (tablet rotation), close the drawer.
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const onMq = (e: MediaQueryListEvent) => {
+      if (e.matches) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    mq.addEventListener("change", onMq);
+
     return () => {
-      window.removeEventListener("keydown", k);
-      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onMq);
+      b.style.position = prev.position;
+      b.style.top = prev.top;
+      b.style.width = prev.width;
+      b.style.overflow = prev.overflow;
+      window.scrollTo(0, y);
     };
   }, [open]);
+
   const light = !solid;
   const ease = "ease-[cubic-bezier(.22,.8,.24,1)]";
   return (
@@ -191,20 +226,21 @@ export function Header() {
         </div>
       </header>
 
-      {/* Mobile drawer: slides in from the right. Kept outside <header> so backdrop-blur cannot trap it. */}
+      {/* Mobile drawer: slides in from the right. Kept outside <header> so backdrop-blur cannot trap it.
+          overflow-hidden on the wrapper stops the off-screen panel from creating sideways scroll. */}
       <div
-        className={`fixed inset-0 z-50 transition-[visibility] duration-500 xl:hidden ${open ? "visible" : "invisible"}`}
+        className={`fixed inset-0 z-50 overflow-hidden overscroll-none transition-[visibility] duration-500 xl:hidden ${open ? "visible" : "invisible"}`}
         aria-hidden={!open}
       >
         <div
           onClick={() => setOpen(false)}
-          className={`absolute inset-0 bg-ink/60 backdrop-blur-sm transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 touch-none bg-ink/60 backdrop-blur-sm transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`}
         />
         <aside
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className={`absolute right-0 top-0 flex h-full w-[88%] max-w-sm flex-col overflow-y-auto bg-ink p-7 text-white shadow-2xl transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)] ${open ? "translate-x-0" : "translate-x-full"}`}
+          className={`absolute right-0 top-0 flex h-dvh w-[88%] max-w-sm flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-ink px-6 pb-6 pt-5 text-white shadow-2xl transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)] ${open ? "translate-x-0" : "translate-x-full"}`}
         >
           <span
             className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-accent/20 blur-3xl"
@@ -223,14 +259,17 @@ export function Header() {
               <X size={20} />
             </button>
           </div>
-          <nav aria-label="Mobile" className="relative mt-10 flex-1">
+          <nav
+            aria-label="Mobile"
+            className="relative mt-6 flex min-h-0 flex-1 flex-col"
+          >
             {nav.map(([h, l], i) => (
               <Link
                 key={h}
                 href={h}
                 onClick={() => setOpen(false)}
                 style={{ transitionDelay: open ? `${150 + i * 50}ms` : "0ms" }}
-                className={`flex items-center justify-between border-b border-white/10 py-4 font-display text-3xl font-light transition duration-500 ${open ? "translate-x-0 opacity-100" : "translate-x-6 opacity-0"} ${path === h ? "text-accent" : ""}`}
+                className={`flex max-h-[4.5rem] min-h-12 flex-1 items-center justify-between border-b border-white/10 font-display text-[1.7rem] font-light leading-none transition duration-500 ${open ? "translate-x-0 opacity-100" : "translate-x-6 opacity-0"} ${path === h ? "text-accent" : ""}`}
               >
                 {l}
                 {path === h && (
@@ -239,7 +278,7 @@ export function Header() {
               </Link>
             ))}
           </nav>
-          <div className="relative mt-8 space-y-3">
+          <div className="relative mt-5 space-y-2.5">
             <Link
               href="/book"
               onClick={() => setOpen(false)}
@@ -251,7 +290,7 @@ export function Header() {
               <Phone size={16} />
               {s.phone}
             </a>
-            <p className="pt-3 text-center text-xs text-white/50">
+            <p className="pt-2 text-center text-xs text-white/50">
               {s.hours[0].days}, {s.hours[0].time}
             </p>
           </div>
@@ -290,7 +329,6 @@ export function MobileBar() {
   );
 }
 
-
 export function Footer() {
   return (
     <footer className="bg-ink pb-28 pt-16 text-center text-white/70 xl:pb-10 xl:pt-20">
@@ -316,7 +354,7 @@ export function Footer() {
           <ul className="mt-6 flex items-center gap-3">
             {(
               [
-                [s.social.instagram, FaInstagram , "Instagram"],
+                [s.social.instagram, FaInstagram, "Instagram"],
                 [s.social.facebook, FaFacebookF, "Facebook"],
                 [s.social.google, Star, "Google reviews"],
               ] as const
