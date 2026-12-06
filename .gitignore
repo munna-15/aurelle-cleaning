@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Production
+build/
+dist/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Deployment
+.vercel/
+
+# Original image backup
+image-originals-backup/
+
+# OS
+.DS_Store
+Thumbs.db
