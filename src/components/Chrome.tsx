@@ -2,7 +2,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { Phone, Menu, X, Mail, Clock, MapPin, ShieldCheck, Instagram, Facebook, Star, MessageCircle } from "lucide-react";
+import {
+  Phone,
+  Menu,
+  X,
+  Mail,
+  Clock,
+  MapPin,
+  ShieldCheck,
+  Star,
+  MessageCircle,
+} from "lucide-react";
+
+import { FaInstagram, FaFacebookF } from "react-icons/fa6";
+
 import { siteConfig as s } from "@/config/siteConfig";
 
 const nav = [
@@ -303,8 +316,8 @@ export function Footer() {
           <ul className="mt-6 flex items-center gap-3">
             {(
               [
-                [s.social.instagram, Instagram, "Instagram"],
-                [s.social.facebook, Facebook, "Facebook"],
+                [s.social.instagram, FaInstagram , "Instagram"],
+                [s.social.facebook, FaFacebookF, "Facebook"],
                 [s.social.google, Star, "Google reviews"],
               ] as const
             )
@@ -370,7 +383,9 @@ export function Footer() {
       <div className="wrap mt-12 flex flex-col items-center gap-4 border-t border-white/10 pt-6 text-center text-xs text-white/50 md:mt-16 md:flex-row md:justify-between md:text-left">
         <p>
           © {new Date().getFullYear()} {s.businessName}. All rights reserved.
-          <span className="mt-1 block md:inline md:before:mx-2 md:before:content-['·']">{s.license}</span>
+          <span className="mt-1 block md:inline md:before:mx-2 md:before:content-['·']">
+            {s.license}
+          </span>
         </p>
 
         <p className="flex justify-center gap-5">
